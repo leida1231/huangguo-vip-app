@@ -1,11 +1,10 @@
-
 name: Build Android APK
 
 on:
-  workflow_dispatch:
   push:
     branches:
       - main
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -13,6 +12,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
 
     steps:
       - name: Checkout source
@@ -33,6 +33,8 @@ jobs:
 
       - name: Fix Flutter SDK configuration
         run: |
+          echo "flutter.sdk=$FLUTTER_ROOT" > android/local.properties
+
           cat > android/settings.gradle <<'EOF'
           pluginManagement {
               def flutterSdkPath = {
@@ -44,6 +46,7 @@ jobs:
                   assert flutterSdkPath != null
                   return flutterSdkPath
               }()
+
               includeBuild("$flutterSdkPath/packages/flutter_tools/gradle")
 
               repositories {
@@ -62,26 +65,37 @@ jobs:
           include ":app"
           EOF
 
-          echo "flutter.sdk=$FLUTTER_ROOT" > android/local.properties
+      - name: Setup Gradle 8.3
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.3'
+          validate-wrappers: false
+
+      - name: Generate missing Gradle Wrapper
+        working-directory: android
+        run: |
+          gradle wrapper --gradle-version 8.3 --distribution-type bin
+          chmod +x gradlew
+          test -f gradle/wrapper/gradle-wrapper.jar
+          test -f gradlew
+          echo "Gradle Wrapper is ready"
 
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Check Gradle files
+      - name: Build APK
+        run: flutter build apk --release --verbose
+
+      - name: Verify APK
         run: |
-          echo "=== Project root ==="
-          ls -la
-          echo "=== Android folder ==="
-          ls -la android
-          echo "=== Find gradlew ==="
-          find . -name gradlew -type f -print
-         
-      
+          echo "Checking APK..."
+          find build android/app/build -type f -name "*.apk" -print
+          test -s build/app/outputs/flutter-apk/app-release.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: huangguo-android-apk
-          path: android/app/build/outputs/apk/release/*.apk
+          path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
           retention-days: 7
