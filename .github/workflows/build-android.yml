@@ -65,6 +65,9 @@ jobs:
           include ":app"
           EOF
 
+      - name: Install dependencies
+        run: flutter pub get
+      
       - name: Setup Gradle 8.3
         uses: gradle/actions/setup-gradle@v4
         with:
@@ -80,8 +83,6 @@ jobs:
           test -f gradlew
           echo "Gradle Wrapper is ready"
 
-      - name: Install dependencies
-        run: flutter pub get
 
       - name: Build APK
         run: flutter build apk --release --verbose
