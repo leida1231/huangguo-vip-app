@@ -67,13 +67,14 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Build APK
+      - name: Check Gradle files
         run: |
-          cd android
-          chmod +x gradlew
-          ./gradlew :app:assembleRelease --no-daemon
-          cd ..
-          find android/app/build/outputs -type f -name "*.apk" -print
+          echo "=== Project root ==="
+          ls -la
+          echo "=== Android folder ==="
+          ls -la android
+          echo "=== Find gradlew ==="
+          find . -name gradlew -type f -print
          
       
 
