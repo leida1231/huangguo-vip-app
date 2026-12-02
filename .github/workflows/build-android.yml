@@ -68,13 +68,19 @@ jobs:
         run: flutter pub get
 
       - name: Build APK
-        run: flutter build apk --release -v
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew :app:assembleRelease --no-daemon
+          cd ..
+          find android/app/build/outputs -type f -name "*.apk" -print
+         
       
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: huangguo-android-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
+          path: android/app/build/outputs/apk/release/*.apk
           if-no-files-found: error
           retention-days: 7
